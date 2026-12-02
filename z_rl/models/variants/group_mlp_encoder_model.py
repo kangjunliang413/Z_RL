@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+import torch
 import torch.nn as nn
 from tensordict import TensorDict
 
@@ -121,3 +122,8 @@ class GroupMLPEncoderModel(ComposableModel):
     """Named preset that installs ``GroupMLPLatentSpec``."""
 
     latent_spec_class = GroupMLPLatentSpec
+
+    def forward_with_group_latents(self, obs: TensorDict) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+        """Return the deterministic output and the encoded observation groups from one pass."""
+        latent, group_latents = self.latent_adapter.forward_with_group_latents(obs)
+        return self.forward_from_latent(latent), group_latents

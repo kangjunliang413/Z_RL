@@ -602,7 +602,8 @@ class ZRlOnPolicyRunnerCfg(ZRlBaseRunnerCfg):
     torch_compile_mode: str | None = None
     """Optional torch.compile mode for the actor and critic networks.
 
-    ``None`` (default) disables compilation. Supported values are ``"default"`` and
-    ``"max-autotune-no-cudagraphs"``. The CUDA-graph modes (``"reduce-overhead"`` and
+    ``None`` (default) disables compilation. On long runs with stable batch shapes, ``"default"``
+    may reduce iteration time after warm-up. ``"max-autotune-no-cudagraphs"`` spends additional startup
+    time benchmarking kernels. The CUDA-graph modes (``"reduce-overhead"`` and
     ``"max-autotune"``) are not compatible with the multi-model PPO forward pattern.
     """
