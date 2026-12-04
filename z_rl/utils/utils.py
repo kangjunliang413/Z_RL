@@ -263,7 +263,11 @@ def check_nan(obs: TensorDict, rewards: torch.Tensor, dones: torch.Tensor) -> No
 
 
 def compile_model(model: torch.nn.Module, mode: str | None = None) -> torch.nn.Module:
-    """Compile a model when requested, rejecting CUDA-graph modes that break PPO-style multi-model calls."""
+    """Compile a model when requested, rejecting CUDA-graph modes that break PPO-style multi-model calls.
+
+    The first call pay the extra compilation cost, repeated forwards then run faster.
+    Hence, whether opening compile is a trade off if the warmup compilation time also counts.
+    """
     if mode is None:
         return model
     if mode in ("reduce-overhead", "max-autotune"):

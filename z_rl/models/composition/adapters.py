@@ -119,20 +119,23 @@ class GroupObsLatentAdapter(nn.Module):
         self.append_obs = append_obs
 
     def forward(self, obs: TensorDict) -> torch.Tensor:
-        return self.encode_groups(obs)
+        latent, _ = self.forward_with_group_latents(obs)
+        return latent
 
-    def encode_groups(self, obs: TensorDict) -> torch.Tensor:
-        encoded_latents: list[torch.Tensor] = []
+    def forward_with_group_latents(self, obs: TensorDict) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+        """Return the concatenated head input and the latents keyed by observation group."""
+        group_latents: dict[str, torch.Tensor] = {}
         append_group_obs = None
         for group in self.obs_groups:
             normalized = self.obs_normalizers[group](obs[group])
-            encoded_latents.append(self.encoders[group](normalized))
+            group_latents[group] = self.encoders[group](normalized)
             if self.append_obs is not None and group == self.append_obs_group:
                 append_group_obs = normalized
-        latent = torch.cat(encoded_latents, dim=-1)
-        if self.append_obs is None:
-            return latent
-        return torch.cat([latent, self.append_obs.select(append_group_obs)], dim=-1)
+
+        head_features = list(group_latents.values())
+        if self.append_obs is not None:
+            head_features.append(self.append_obs.select(append_group_obs))
+        return torch.cat(head_features, dim=-1), group_latents
 
     def update_normalization(self, obs: TensorDict) -> None:
         for group, update in self._obs_normalizer_updates:
@@ -166,7 +169,7 @@ class _GroupObsLatentAdapterExport(nn.Module):
             dict(zip(adapter.obs_groups, x.split(adapter.obs_group_dims, dim=-1))),
             batch_size=x.shape[:-1],
         )
-        return adapter.encode_groups(obs)
+        return adapter(obs)
 
 
 def _as_group_modules(modules: Mapping[str, nn.Module], obs_groups: list[str], kind: str) -> nn.ModuleDict:
