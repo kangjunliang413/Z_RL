@@ -126,8 +126,10 @@ class MLPModel(nn.Module):
             was provided) and defaults to ``False``, meaning that even stochastic models will return deterministic
             outputs by default.
         """
-        output, _ = self.forward_with_context(obs, masks, hidden_state, stochastic_output)
-        return output
+        # If observations are padded for recurrent training but the model is non-recurrent, unpad the observations
+        obs = unpad_trajectories(obs, masks) if masks is not None and not self.is_recurrent else obs
+        latent = self.get_latent(obs, masks, hidden_state)
+        return self.forward_from_latent(latent, stochastic_output)
 
     def forward_with_context(
         self,

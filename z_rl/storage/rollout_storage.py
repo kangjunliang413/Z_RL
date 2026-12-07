@@ -193,8 +193,14 @@ class RolloutStorage:
         # For distillation
         if self.training_type == "distillation":
             self.teacher_actions[self.step].copy_(transition.teacher_actions)  # type: ignore
-            if self.teacher_latent_targets is not None:
-                self.teacher_latent_targets[self.step].copy_(transition.teacher_latent_target)  # type: ignore
+            target = transition.teacher_latent_target
+            if target is not None:
+                if self.teacher_latent_targets is None:
+                    with torch.inference_mode(False):
+                        self.teacher_latent_targets = torch.empty(
+                            self.num_transitions_per_env, *target.shape, dtype=target.dtype, device=self.device
+                        )
+                self.teacher_latent_targets[self.step].copy_(target)
 
         # For reinforcement learning
         if self.training_type == "rl":

@@ -500,7 +500,7 @@ def bind_matching_fields(spec: object, cfg: dict, *, exclude: Iterable[str] = ()
     ``ZRlMLPEncoderModelCfg.encoder_latent_dim`` are not ``MLPModel`` arguments; this copies them onto the latent
     spec before ``MLPModel.__init__`` sees the kwargs.
 
-    The same flattening is used for algorithm configs: ``estimation_loss_coef`` sits next to PPO
+    The same flattening is used for algorithm configs: ``expert_balance_loss_coef`` sits next to PPO
     hyperparameters, and ``ComposablePPO.build_loss_spec`` binds it onto the loss spec.
     """
     names = spec_init_field_names(spec) - set(exclude)
